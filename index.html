@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stellar | PDF to Audio</title>
+    <meta name="description"
+        content="State-of-the-art PDF and text to audio conversion powered by Google Gemini 2.5 TTS.">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500&display=swap"
+        rel="stylesheet">
+
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="background-grid"></div>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <nav class="navbar">
+        <div class="logo">
+            <i class="ph-fill ph-waves"></i> Stellar<span class="logo-dot">.</span>
+        </div>
+        <div class="nav-status">
+            <span class="pulse-dot"></span> API Ready
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- Hero Section -->
+        <header class="app-header">
+            <span class="badge"><i class="ph ph-sparkle"></i> Powered by Gemini 2.5 Flash</span>
+            <h1 class="title">Bring Your Texts to <span class="gradient-text">Life</span></h1>
+            <p class="subtitle">Upload a PDF or text file, add your custom director's notation, and instantly generate
+                studio-quality, expressive audio narrations entirely in your browser.</p>
+        </header>
+
+        <div class="app-layout">
+
+            <!-- Left Column: Settings & Input -->
+            <div class="sidebar">
+
+                <!-- Step 1: Upload -->
+                <div class="glass-panel step-panel" id="step1">
+                    <div class="panel-header">
+                        <div class="step-number">1</div>
+                        <h2>Input Document</h2>
+                    </div>
+
+                    <div class="drop-zone" id="dropZone">
+                        <i class="ph ph-upload-simple drop-icon"></i>
+                        <h3>Drag & Drop your file</h3>
+                        <p>Supports .pdf and .txt files</p>
+                        <input type="file" id="fileInput" accept=".pdf,.txt" hidden>
+                        <button class="btn btn-outline" onclick="document.getElementById('fileInput').click()">
+                            Browse Files
+                        </button>
+                    </div>
+
+                    <div class="file-info hidden" id="fileInfo">
+                        <div class="file-details">
+                            <i class="ph-fill ph-file-pdf file-icon" id="typeIcon"></i>
+                            <div>
+                                <h4 id="fileName">document.pdf</h4>
+                                <p id="fileSize">2.4 MB</p>
+                            </div>
+                        </div>
+                        <button class="icon-btn" id="removeFileBtn" title="Remove file">
+                            <i class="ph ph-x"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Settings -->
+                <div class="glass-panel step-panel disabled" id="step2">
+                    <div class="panel-header">
+                        <div class="step-number">2</div>
+                        <h2>Audio Settings</h2>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="apiKey">Gemini API Key <span class="info-tooltip"
+                                title="Your key is only used locally in your browser to call the Google API."><i
+                                    class="ph ph-info"></i></span></label>
+                        <div class="input-wrapper">
+                            <i class="ph ph-key input-icon"></i>
+                            <input type="password" id="apiKey" placeholder="AIzaSy..." autocomplete="off">
+                            <button class="toggle-password" id="toggleVisibility">
+                                <i class="ph ph-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="voiceSelect">Voice Partner</label>
+                        <div class="select-wrapper">
+                            <i class="ph ph-user-sound input-icon"></i>
+                            <select id="voiceSelect">
+                                <option value="Kore">Kore - Calm & Clear</option>
+                                <option value="Aoede">Aoede - Expressive & Bright</option>
+                                <option value="Puck">Puck - Energetic</option>
+                                <option value="Charon">Charon - Deep & Authoritative</option>
+                                <option value="Fenrir">Fenrir - Warm & Storyteller</option>
+                            </select>
+                            <i class="ph ph-caret-down select-caret"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="promptInput">Director's Notes <span class="optional">(Optional)</span></label>
+                        <textarea id="promptInput"
+                            placeholder="E.g., Read this cheerfully, like a podcast host welcoming listeners..."></textarea>
+                    </div>
+
+                    <button class="btn btn-primary generate-btn w-full" id="generateBtn" disabled>
+                        <span class="btn-text">Generate Audio</span>
+                        <i class="ph-bold ph-magic-wand"></i>
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- Right Column: Previews -->
+            <div class="main-content">
+
+                <!-- Extracted Text View -->
+                <div class="glass-panel content-panel" id="textPanel">
+                    <div class="panel-header sticky">
+                        <div class="panel-title-group">
+                            <i class="ph ph-text-align-left text-accent"></i>
+                            <h2>Extracted Text</h2>
+                        </div>
+                        <div class="panel-actions">
+                            <span class="word-count" id="wordCount">0 words</span>
+                            <button class="btn btn-outline btn-sm hidden" id="saveTxtBtn">
+                                <i class="ph ph-download-simple"></i> Save .txt
+                            </button>
+                        </div>
+                    </div>
+                    <div class="text-editor-container">
+                        <textarea id="extractedText"
+                            placeholder="Upload a document to extract text... Feel free to edit the text here before generating audio."
+                            readonly></textarea>
+
+                        <div class="loading-overlay" id="extractingOverlay">
+                            <div class="spinner"></div>
+                            <p>Extracting text...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audio Player View -->
+                <div class="glass-panel audio-panel hidden" id="audioPanel">
+                    <div class="panel-header">
+                        <div class="panel-title-group">
+                            <i class="ph ph-headphones text-accent"></i>
+                            <h2>Generated Audio</h2>
+                        </div>
+                        <span class="status-badge success">Ready</span>
+                    </div>
+
+                    <div class="audio-player-container">
+                        <div class="visualizer" id="visualizer">
+                            <!-- Visualizer bars injected via JS -->
+                        </div>
+                        <audio id="audioPlayer" controls></audio>
+
+                        <div class="audio-controls">
+                            <a id="downloadAudioBtn" class="btn btn-secondary w-full" download="stellar-audio.wav">
+                                <i class="ph ph-download-simple"></i> Download WAV
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generating State Overlay -->
+                <div class="glass-panel generating-panel hidden" id="generatingPanel">
+                    <div class="generating-content">
+                        <div class="audio-waves">
+                            <span></span><span></span><span></span><span></span><span></span>
+                        </div>
+                        <h3>Synthesizing Audio</h3>
+                        <p>Communicating with Gemini 2.5 Flash TTS...</p>
+                        <p class="sub-text">This usually takes just a few moments.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Toasts -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
